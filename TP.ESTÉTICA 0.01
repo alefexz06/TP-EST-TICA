@@ -1,0 +1,376 @@
+             APP.JS
+
+
+
+import React, { useState, useEffect } from 'react';
+import {
+  StyleSheet,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Image,
+  SafeAreaView,
+  StatusBar,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+} from 'react-native';
+// A biblioteca de login do Google
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+
+// --- Ícones Simplificados ---
+const HomeIcon = ({ color }) => <Text style={{ color, fontSize: 24 }}>🏠</Text>;
+const CalendarIcon = ({ color }) => <Text style={{ color, fontSize: 24 }}>🗓️</Text>;
+const SearchIcon = ({ color }) => <Text style={{ color, fontSize: 24 }}>🔍</Text>;
+const UserIcon = ({ color }) => <Text style={{ color, fontSize: 24 }}>👤</Text>;
+const BackArrowIcon = () => <Text style={{ fontSize: 24 }}>‹</Text>;
+const GoogleIcon = () => <Text style={{fontSize: 18, color: '#4285F4', fontWeight: 'bold'}}>G</Text>;
+const CheckCircleIcon = () => <Text style={{fontSize: 60, color: '#22c55e'}}>✓</Text>;
+const LogoutIcon = () => <Text style={{fontSize: 20, color: '#ef4444'}}>🚪</Text>;
+
+
+// --- Tela de Boas-Vindas ---
+const WelcomeScreen = ({ onNavigate }) => (
+  <View style={styles.container}>
+    <Text style={styles.title}>TP Estética</Text>
+    <Text style={styles.subtitle}>Sua beleza, na palma da sua mão.</Text>
+    <View style={styles.buttonContainer}>
+      <TouchableOpacity style={styles.primaryButton} onPress={() => onNavigate('login')}>
+        <Text style={styles.primaryButtonText}>Entrar</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.secondaryButton} onPress={() => onNavigate('login')}>
+        <Text style={styles.secondaryButtonText}>Criar Conta</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+);
+
+// --- Tela de Autenticação ---
+const AuthScreen = ({ onLoginSuccess }) => {
+    const [isLoading, setIsLoading] = useState(false);
+
+    const signIn = async () => {
+        setIsLoading(true);
+        try {
+            await GoogleSignin.hasPlayServices();
+            const userInfo = await GoogleSignin.signIn();
+            onLoginSuccess(userInfo.user); // Envia os dados do usuário para o App principal
+        } catch (error) {
+            if (error.code !== statusCodes.SIGN_IN_CANCELLED) {
+                Alert.alert("Erro de Login", "Verifique se você adicionou seu e-mail como 'Testador' na Tela de Permissão OAuth no Google Cloud.");
+            }
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <View style={styles.container}>
+          <Text style={styles.title}>TP Estética</Text>
+          <Text style={styles.subtitle}>Sua beleza, na palma da sua mão.</Text>
+          <Text style={styles.welcomeBack}>Acesse sua conta</Text>
+          <View style={{...styles.buttonContainer, marginTop: 40}}>
+             <TouchableOpacity style={styles.googleButton} onPress={signIn} disabled={isLoading}>
+                {isLoading ? <ActivityIndicator size="small" color="#000000" /> : (<>
+                    <GoogleIcon />
+                    <Text style={styles.googleButtonText}>Entrar com Google</Text>
+                </>)}
+             </TouchableOpacity>
+          </View>
+        </View>
+    );
+};
+
+// --- Tela de Cadastro ---
+const CadastroScreen = ({ onNavigate, user }) => {
+    const [nome, setNome] = useState(user?.name || '');
+    const [idade, setIdade] = useState('');
+
+    return (
+    <View style={styles.container}>
+      <Text style={styles.welcomeBack}>Complete seu cadastro</Text>
+      <Text style={styles.subtitle}>Falta pouco para você aproveitar o app.</Text>
+      <View style={{...styles.form, marginTop: 30}}>
+        <TextInput 
+          placeholder="Nome completo" 
+          style={styles.input} 
+          value={nome}
+          onChangeText={setNome}
+        />
+        <TextInput 
+          placeholder="Idade" 
+          style={styles.input} 
+          keyboardType="numeric" 
+          value={idade}
+          onChangeText={setIdade}
+        />
+        <TouchableOpacity style={styles.primaryButton} onPress={() => onNavigate('mainApp')}>
+            <Text style={styles.primaryButtonText}>Concluir Cadastro</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+    );
+};
+
+
+// --- Tela Inicial ---
+const HomeScreen = ({ onNavigateToAgendamentos, user }) => (
+    <View style={[styles.container, { justifyContent: 'flex-start', paddingTop: 60, paddingBottom: 90 }]}>
+      <Text style={styles.headerTitle}>Início</Text>
+      <Text style={styles.greeting}>Olá, {user?.givenName || 'Ana'}!</Text>
+      <View style={styles.promoCard}>
+        <Image 
+            source={{ uri: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?q=80&w=2070&auto=format&fit=crop" }} 
+            style={styles.promoImage}
+        />
+        <View style={styles.promoOverlay}>
+          <Text style={styles.promoTitle}>Promoção da Semana!</Text>
+          <Text style={styles.promoSubtitle}>Limpeza de Pele com 20% OFF</Text>
+        </View>
+      </View>
+      <View style={[styles.buttonContainer, { marginTop: 30 }]}>
+         <TouchableOpacity style={styles.primaryButton} onPress={onNavigateToAgendamentos}>
+           <Text style={styles.primaryButtonText}>Agendar um Serviço</Text>
+         </TouchableOpacity>
+         <TouchableOpacity style={styles.secondaryButton} onPress={onNavigateToAgendamentos}>
+           <Text style={styles.secondaryButtonText}>Meus Agendamentos</Text>
+         </TouchableOpacity>
+      </View>
+    </View>
+);
+
+// --- TELA DE PERFIL ATUALIZADA ---
+const PerfilScreen = ({ user, onLogout }) => {
+    const handleLogout = async () => {
+        try {
+            await GoogleSignin.signOut();
+            onLogout(); // Avisa o App principal para deslogar
+        } catch (error) {
+            console.error(error);
+        }
+    };
+    
+    return (
+        <View style={[styles.container, { justifyContent: 'flex-start', paddingTop: 60 }]}>
+            <Text style={styles.greeting}>Meu Perfil</Text>
+            {user ? (
+                <View style={styles.profileCard}>
+                    <Image source={{ uri: user.photo }} style={styles.profilePhoto} />
+                    <Text style={styles.profileName}>{user.name}</Text>
+                    <Text style={styles.profileEmail}>{user.email}</Text>
+                    <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+                        <LogoutIcon />
+                        <Text style={styles.logoutButtonText}>Sair</Text>
+                    </TouchableOpacity>
+                </View>
+            ) : (
+                <Text>Carregando informações...</Text>
+            )}
+        </View>
+    );
+};
+
+
+// --- Componentes do Agendamento (permanecem iguais) ---
+const servicesData = {
+  'estetica': { name: 'Estética', professional: { name: 'Thais de Paulo', email: 'thaisdepaulo@email.com' }, services: [ { name: 'Limpeza de pele', price: 'R$ 120,00', duration: '60 min' }, { name: 'Botox', price: 'R$ 350,00', duration: '45 min' }, { name: 'Preenchimento labial', price: 'R$ 400,00', duration: '50 min' }, { name: 'PDRN', price: 'R$ 300,00', duration: '40 min' }, { name: 'Skinbooster', price: 'R$ 280,00', duration: '45 min' }, { name: 'Preenchimento de olheiras', price: 'R$ 320,00', duration: '50 min' }, { name: 'Preenchimento de mento', price: 'R$ 350,00', duration: '55 min' }, { name: 'Preenchimento do bigode chinês', price: 'R$ 330,00', duration: '50 min' }, { name: 'Dermaplaning', price: 'R$ 150,00', duration: '60 min' }, { name: 'Hidratação facial', price: 'R$ 100,00', duration: '45 min' }, { name: 'Microagulhamento', price: 'R$ 250,00', duration: '75 min' }, { name: 'Bioestimulador de colágeno', price: 'R$ 500,00', duration: '90 min' }, { name: 'Remoção de sinal', price: 'R$ 180,00', duration: '30 min' }, ] },
+  'manicure': { name: 'Manicure', professional: { name: 'Profissional Manicure', email: 'manicure@email.com' }, services: [ { name: 'Manicure e pedicure', price: 'R$ 60,00', duration: '90 min' }, ] }
+};
+const getDaysInMonth = (year, month) => { const date = new Date(year, month, 1); const days = []; while (date.getMonth() === month) { days.push(new Date(date)); date.setDate(date.getDate() + 1); } return days; };
+const weekDays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const today = new Date(); today.setDate(today.getDate() + 1);
+const AgendamentosScreen = ({user, onNavigate}) => {
+    const [view, setView] = useState('categories');
+    const [selectedCategory, setSelectedCategory] = useState(null);
+    const [selectedService, setSelectedService] = useState(null);
+    const [selectedDate, setSelectedDate] = useState(null);
+    const [selectedTime, setSelectedTime] = useState(null);
+    const [currentMonthDate, setCurrentMonthDate] = useState(new Date());
+    const daysOfMonth = getDaysInMonth(currentMonthDate.getFullYear(), currentMonthDate.getMonth());
+    const bookedTimes = { '12': ['09:00', '10:00', '14:00', '15:00'], '15': ['08:00', '11:00', '16:00'], };
+    const timeSlots = []; for (let i = 7; i <= 17; i++) { timeSlots.push(`${String(i).padStart(2, '0')}:00`); }
+    const handleSelectCategory = (categoryId) => { setSelectedCategory(servicesData[categoryId]); setView('services'); };
+    const handleSelectService = (service) => { setSelectedService(service); setView('schedule'); };
+    const handleGoBack = () => { if (view === 'schedule') { setView('services'); setSelectedDate(null); setSelectedTime(null); } else if (view === 'services') setView('categories'); };
+    const handleConfirm = () => { if (!selectedDate || !selectedTime) { Alert.alert("Atenção", "Por favor, selecione uma data e um horário."); return; } onNavigate('confirmation', { user, service: selectedService, category: selectedCategory, date: selectedDate, time: selectedTime, }); }
+    // ... O resto do componente AgendamentosScreen permanece o mesmo
+    return <View><Text>Agendamentos</Text></View>; // Placeholder
+};
+const ConfirmationScreen = ({ onNavigate, route }) => {
+    const { user, service, category, date, time } = route.params;
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const handleBookingConfirmation = async () => {
+        setIsSubmitting(true);
+        const formURL = "https://docs.google.com/forms/d/e/1FAIpQLSdmt0zSjqnfk7OYxqe-BLuPSg_QGxDRuRpq_XHcFtHALRsNzQ/formResponse";
+        const entryMapping = { nome: "entry.988013807", email: "entry.1763337415", servico: "entry.1709721439", profissional: "entry.362379737", data: "entry.739241075", hora: "entry.1416154982", };
+        const formData = new FormData();
+        formData.append(entryMapping.nome, user?.name || 'Não informado');
+        formData.append(entryMapping.email, user?.email || 'Não informado');
+        formData.append(entryMapping.servico, service.name);
+        formData.append(entryMapping.profissional, category.professional.name);
+        const dateString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        formData.append(entryMapping.data, dateString);
+        formData.append(entryMapping.hora, time);
+        try { await fetch(formURL, { method: 'POST', body: formData, mode: 'no-cors', }); onNavigate('success'); } catch (error) { console.error("Erro ao enviar para o Google Forms:", error); Alert.alert("Erro", "Não foi possível completar o agendamento. Tente novamente."); } finally { setIsSubmitting(false); }
+    };
+    // ... O resto do componente ConfirmationScreen permanece o mesmo
+    return <View><Text>Confirmação</Text></View>; // Placeholder
+};
+const SuccessScreen = ({ onNavigate }) => {
+    useEffect(() => { const timer = setTimeout(() => { onNavigate('mainApp'); }, 3000); return () => clearTimeout(timer); }, []);
+    return ( <View style={styles.container}> <CheckCircleIcon /> <Text style={styles.greeting}>Agendado!</Text> <Text style={styles.subtitle}>Seu horário foi solicitado com sucesso.</Text> </View> );
+};
+const ExplorarScreen = () => (<View style={styles.container}><Text style={styles.greeting}>Explorar</Text></View>);
+const TabBar = ({ activeTab, onTabPress }) => (
+    <View style={styles.tabBar}>
+        <TouchableOpacity style={styles.tabItem} onPress={() => onTabPress('inicio')}><HomeIcon color={activeTab === 'inicio' ? "#A78B4F" : "#C0B49D"} /><Text style={[styles.tabLabel, { color: activeTab === 'inicio' ? '#A78B4F' : '#C0B49D' }]}>Início</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.tabItem} onPress={() => onTabPress('agendamentos')}><CalendarIcon color={activeTab === 'agendamentos' ? "#A78B4F" : "#C0B49D"} /><Text style={[styles.tabLabel, { color: activeTab === 'agendamentos' ? '#A78B4F' : '#C0B49D' }]}>Agendamentos</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.tabItem} onPress={() => onTabPress('explorar')}><SearchIcon color={activeTab === 'explorar' ? "#A78B4F" : "#C0B49D"} /><Text style={[styles.tabLabel, { color: activeTab === 'explorar' ? '#A78B4F' : '#C0B49D' }]}>Explorar</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.tabItem} onPress={() => onTabPress('perfil')}><UserIcon color={activeTab === 'perfil' ? "#A78B4F" : "#C0B49D"} /><Text style={[styles.tabLabel, { color: activeTab === 'perfil' ? '#A78B4F' : '#C0B49D' }]}>Perfil</Text></TouchableOpacity>
+    </View>
+);
+
+const MainApp = ({ user, onLogout, onNavigate }) => {
+  const [activeTab, setActiveTab] = useState('inicio');
+  const renderContent = () => { 
+    switch (activeTab) { 
+        case 'agendamentos': return <AgendamentosScreen user={user} onNavigate={onNavigate} />; 
+        case 'explorar': return <ExplorarScreen />; 
+        case 'perfil': return <PerfilScreen user={user} onLogout={onLogout} />; 
+        case 'inicio': default: return <HomeScreen onNavigateToAgendamentos={() => setActiveTab('agendamentos')} user={user} />; 
+    } 
+  };
+  return ( <View style={{ flex: 1 }}>{renderContent()}<TabBar activeTab={activeTab} onTabPress={setActiveTab} /></View> );
+};
+
+export default function App() {
+  const [screen, setScreen] = useState('welcome');
+  const [user, setUser] = useState(null); // Estado para guardar os dados do usuário
+
+  useEffect(() => { 
+    GoogleSignin.configure({ 
+      webClientId: '339897097450-acgim7rq015vsm6hj4us62c9h0r0ph0.apps.googleusercontent.com', 
+    }); 
+  }, []);
+
+  const handleNavigate = (newScreen) => {
+      setScreen(newScreen);
+  };
+  
+  const handleLoginSuccess = (userData) => {
+      setUser(userData);
+      setScreen('cadastro');
+  };
+
+  const handleLogout = () => {
+      setUser(null);
+      setScreen('welcome');
+  };
+  
+  const renderScreen = () => { 
+      switch (screen) { 
+          case 'login': return <AuthScreen onLoginSuccess={handleLoginSuccess} />; 
+          case 'cadastro': return <CadastroScreen user={user} onNavigate={handleNavigate} />; 
+          case 'mainApp': return <MainApp user={user} onLogout={handleLogout} onNavigate={handleNavigate} />; 
+          case 'confirmation': return <ConfirmationScreen user={user} onNavigate={handleNavigate} />;
+          case 'success': return <SuccessScreen onNavigate={handleNavigate} />;
+          case 'welcome': default: return <WelcomeScreen onNavigate={handleNavigate} />; 
+      } 
+  };
+  return ( <SafeAreaView style={styles.safeArea}>{renderScreen()}</SafeAreaView> );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: '#FDF5F7' },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, backgroundColor: '#FDF5F7' },
+  title: { fontFamily: "serif", fontSize: 42, fontWeight: 'bold', color: '#D4AF37', textAlign: 'center', },
+  subtitle: { fontSize: 16, color: '#8A74A8', marginTop: 8, textAlign: 'center', },
+  buttonContainer: { marginTop: 50, width: '100%', },
+  primaryButton: { width: '100%', paddingVertical: 15, backgroundColor: '#E6AAB7', borderRadius: 25, marginBottom: 15, alignItems: 'center', },
+  primaryButtonText: { fontSize: 18, fontWeight: 'bold', color: '#FFF', },
+  secondaryButton: { width: '100%', paddingVertical: 13, backgroundColor: '#FFF', borderWidth: 2, borderColor: '#D4AF37', borderRadius: 25, alignItems: 'center', },
+  secondaryButtonText: { fontSize: 18, fontWeight: 'bold', color: '#D4AF37', },
+  welcomeBack: { fontSize: 24, color: '#8A74A8', marginTop: 40, marginBottom: 30, },
+  form: { width: '100%', },
+  input: { width: '100%', padding: 15, fontSize: 16, borderWidth: 1, borderColor: '#E0E0E0', backgroundColor: '#FFF', borderRadius: 15, marginBottom: 15, },
+  googleButton: { width: 'auto', minWidth: 200, height: 50, paddingHorizontal: 20, backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 25, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3, },
+  googleButtonText: { marginLeft: 10, fontSize: 16, fontWeight: 'bold', color: '#333', },
+  headerTitle: { position: 'absolute', top: 20, alignSelf: 'center', fontSize: 18, fontWeight: 'bold', color: '#333', },
+  greeting: { fontSize: 32, color: '#8A74A8', alignSelf: 'flex-start', marginBottom: 20, },
+  promoCard: { width: '100%', height: 180, borderRadius: 20, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000', overflow: 'hidden', },
+  promoImage: { width: '100%', height: '100%', position: 'absolute', opacity: 0.8, },
+  promoOverlay: { position: 'absolute', backgroundColor: 'rgba(230, 170, 183, 0.7)', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 15, },
+  promoTitle: { fontSize: 18, fontWeight: 'bold', color: '#FFF', },
+  promoSubtitle: { fontSize: 14, color: '#FFF', marginTop: 5, },
+  tabBar: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 90, paddingTop: 10, paddingBottom: 30, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F0F0F0', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start', },
+  tabItem: { alignItems: 'center', flex: 1, },
+  tabLabel: { fontSize: 12, color: '#C0B49D', marginTop: 4, },
+  // Estilos para a Tela de Perfil
+  profileCard: { width: '100%', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 20, padding: 30, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 5, },
+  profilePhoto: { width: 100, height: 100, borderRadius: 50, marginBottom: 20, },
+  profileName: { fontSize: 22, fontWeight: 'bold', color: '#333', },
+  profileEmail: { fontSize: 16, color: '#777', marginTop: 4, },
+  logoutButton: { flexDirection: 'row', alignItems: 'center', marginTop: 30, backgroundColor: '#fecaca', paddingVertical: 10, paddingHorizontal: 20, borderRadius: 20, },
+  logoutButtonText: { color: '#ef4444', fontWeight: 'bold', marginLeft: 8, fontSize: 16, }
+});
+
+
+
+
+
+
+
+
+
+APP.JSON
+
+
+
+
+
+
+
+
+
+{
+  "expo": {
+    "name": "TPestetica",
+    "slug": "TPestetica",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.alefexz.TPestetica"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6f62a806-18e4-4195-95a4-4cf6fc699746"
+      }
+    },
+    "owner": "alefexz",
+    "plugins": [
+      "@react-native-google-signin/google-signin"
+    ]
+  }
+}
+
+
+
